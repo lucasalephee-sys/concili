@@ -1,0 +1,1835 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Concilia+ | Dashboard de Conciliação Financeira</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap');
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        :root {
+            --primary: #0066FF;
+            --primary-dark: #0052CC;
+            --success: #00C48C;
+            --warning: #FFA724;
+            --danger: #FF5757;
+            --bg-dark: #0A0E1A;
+            --bg-card: #131825;
+            --bg-hover: #1A2133;
+            --text-primary: #FFFFFF;
+            --text-secondary: #8B92A7;
+            --border: #1F2937;
+            --accent-blue: #60A5FA;
+            --accent-purple: #A78BFA;
+        }
+
+        [data-theme="light"] {
+            --bg-dark: #F8FAFC;
+            --bg-card: #FFFFFF;
+            --bg-hover: #F1F5F9;
+            --text-primary: #1E293B;
+            --text-secondary: #64748B;
+            --border: #E2E8F0;
+        }
+        
+        body {
+            font-family: 'Outfit', sans-serif;
+            background: var(--bg-dark);
+            color: var(--text-primary);
+            line-height: 1.6;
+            overflow-x: hidden;
+            transition: background 0.3s ease;
+        }
+        
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: 
+                radial-gradient(circle at 20% 30%, rgba(0, 102, 255, 0.1) 0%, transparent 50%),
+                radial-gradient(circle at 80% 70%, rgba(0, 196, 140, 0.08) 0%, transparent 50%);
+            pointer-events: none;
+            z-index: -1;
+            opacity: 1;
+            transition: opacity 0.3s ease;
+        }
+
+        [data-theme="light"] body::before {
+            opacity: 0.3;
+        }
+        
+        .sidebar {
+            position: fixed;
+            left: 0;
+            top: 0;
+            width: 280px;
+            height: 100vh;
+            background: var(--bg-card);
+            border-right: 1px solid var(--border);
+            padding: 2rem 0;
+            z-index: 100;
+            transition: all 0.3s ease;
+            overflow-y: auto;
+        }
+        
+        .logo {
+            padding: 0 2rem 2rem;
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 2rem;
+        }
+        
+        .logo h1 {
+            font-size: 1.8rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, var(--primary), var(--accent-blue));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .logo p {
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            margin-top: 0.25rem;
+            font-weight: 300;
+        }
+        
+        .nav-item {
+            padding: 1rem 2rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            border-left: 3px solid transparent;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            font-weight: 500;
+            color: var(--text-secondary);
+        }
+        
+        .nav-item:hover {
+            background: var(--bg-hover);
+            color: var(--text-primary);
+        }
+        
+        .nav-item.active {
+            background: var(--bg-hover);
+            border-left-color: var(--primary);
+            color: var(--text-primary);
+        }
+        
+        .nav-icon {
+            width: 20px;
+            height: 20px;
+        }
+
+        .theme-toggle {
+            padding: 1rem 2rem;
+            margin-top: 1rem;
+            border-top: 1px solid var(--border);
+        }
+
+        .theme-toggle-btn {
+            width: 100%;
+            padding: 0.75rem;
+            background: var(--bg-hover);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            color: var(--text-primary);
+            cursor: pointer;
+            font-family: 'Outfit', sans-serif;
+            font-weight: 600;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+
+        .theme-toggle-btn:hover {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+        
+        .main-content {
+            margin-left: 280px;
+            padding: 2rem 3rem;
+            min-height: 100vh;
+        }
+
+        .page {
+            display: none;
+        }
+
+        .page.active {
+            display: block;
+        }
+        
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 3rem;
+        }
+        
+        .header h2 {
+            font-size: 2rem;
+            font-weight: 700;
+        }
+        
+        .header-actions {
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+        }
+        
+        .btn {
+            padding: 0.75rem 1.5rem;
+            border-radius: 12px;
+            border: none;
+            cursor: pointer;
+            font-weight: 600;
+            font-family: 'Outfit', sans-serif;
+            transition: all 0.3s;
+            font-size: 0.95rem;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: white;
+            box-shadow: 0 4px 20px rgba(0, 102, 255, 0.3);
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 25px rgba(0, 102, 255, 0.4);
+        }
+        
+        .btn-outline {
+            background: transparent;
+            border: 2px solid var(--border);
+            color: var(--text-primary);
+        }
+        
+        .btn-outline:hover {
+            border-color: var(--primary);
+            background: rgba(0, 102, 255, 0.1);
+        }
+
+        .btn-danger {
+            background: var(--danger);
+            color: white;
+            border: none;
+        }
+
+        .btn-danger:hover {
+            background: #E04545;
+        }
+
+        .btn-success {
+            background: var(--success);
+            color: white;
+            border: none;
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 3rem;
+        }
+        
+        .stat-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 1.75rem;
+            transition: all 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 4px;
+            background: linear-gradient(90deg, var(--accent), transparent);
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        
+        .stat-card:hover {
+            border-color: var(--accent);
+            transform: translateY(-4px);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+
+        [data-theme="light"] .stat-card:hover {
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        }
+        
+        .stat-card:hover::before {
+            opacity: 1;
+        }
+        
+        .stat-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 1.25rem;
+        }
+        
+        .stat-title {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        .stat-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+        }
+        
+        .stat-value {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+            font-family: 'JetBrains Mono', monospace;
+        }
+        
+        .stat-change {
+            font-size: 0.85rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 0.35rem;
+        }
+        
+        .stat-change.positive {
+            color: var(--success);
+        }
+        
+        .stat-change.negative {
+            color: var(--danger);
+        }
+        
+        .charts-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 1.5rem;
+            margin-bottom: 3rem;
+        }
+        
+        .chart-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 2rem;
+        }
+        
+        .chart-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+        }
+        
+        .chart-title {
+            font-size: 1.25rem;
+            font-weight: 700;
+        }
+        
+        .chart-filters {
+            display: flex;
+            gap: 0.5rem;
+        }
+        
+        .filter-btn {
+            padding: 0.5rem 1rem;
+            background: transparent;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: all 0.2s;
+            font-family: 'Outfit', sans-serif;
+        }
+        
+        .filter-btn.active {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+        
+        .filter-btn:hover {
+            border-color: var(--primary);
+        }
+
+        .chart-container {
+            position: relative;
+            height: 320px;
+        }
+        
+        .transactions-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 2rem;
+        }
+        
+        .transactions-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+        }
+        
+        .search-box {
+            position: relative;
+        }
+        
+        .search-box input {
+            padding: 0.75rem 1rem 0.75rem 2.75rem;
+            background: var(--bg-dark);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            color: var(--text-primary);
+            font-family: 'Outfit', sans-serif;
+            width: 300px;
+            transition: all 0.2s;
+        }
+        
+        .search-box input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(0, 102, 255, 0.1);
+        }
+        
+        .search-icon {
+            position: absolute;
+            left: 1rem;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-secondary);
+        }
+        
+        .table-wrapper {
+            overflow-x: auto;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0 0.5rem;
+        }
+        
+        thead th {
+            text-align: left;
+            color: var(--text-secondary);
+            font-weight: 600;
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            padding: 0 1rem 1rem;
+        }
+        
+        tbody tr {
+            background: var(--bg-dark);
+            transition: all 0.2s;
+        }
+        
+        tbody tr:hover {
+            background: var(--bg-hover);
+            transform: translateX(4px);
+        }
+        
+        tbody td {
+            padding: 1.25rem 1rem;
+        }
+        
+        tbody td:first-child {
+            border-radius: 12px 0 0 12px;
+        }
+        
+        tbody td:last-child {
+            border-radius: 0 12px 12px 0;
+        }
+        
+        .status-badge {
+            display: inline-block;
+            padding: 0.35rem 0.9rem;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+        }
+        
+        .status-conciliado {
+            background: rgba(0, 196, 140, 0.15);
+            color: var(--success);
+        }
+        
+        .status-divergencia {
+            background: rgba(255, 87, 87, 0.15);
+            color: var(--danger);
+        }
+        
+        .status-pendente {
+            background: rgba(255, 167, 36, 0.15);
+            color: var(--warning);
+        }
+        
+        .marketplace-logo {
+            width: 32px;
+            height: 32px;
+            border-radius: 6px;
+            object-fit: contain;
+            background: white;
+            padding: 4px;
+        }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(8px);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 2.5rem;
+            max-width: 700px;
+            width: 90%;
+            max-height: 90vh;
+            overflow-y: auto;
+            animation: modalSlideIn 0.3s ease-out;
+        }
+
+        @keyframes modalSlideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-50px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+            padding-bottom: 1.5rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .modal-title {
+            font-size: 1.75rem;
+            font-weight: 700;
+        }
+
+        .close-modal {
+            background: transparent;
+            border: none;
+            font-size: 2rem;
+            color: var(--text-secondary);
+            cursor: pointer;
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 8px;
+            transition: all 0.2s;
+        }
+
+        .close-modal:hover {
+            background: var(--bg-hover);
+            color: var(--text-primary);
+        }
+
+        .divergence-info {
+            background: rgba(255, 87, 87, 0.1);
+            border-left: 4px solid var(--danger);
+            padding: 1.5rem;
+            border-radius: 12px;
+            margin-bottom: 2rem;
+        }
+
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 1rem;
+            background: var(--bg-dark);
+            border-radius: 8px;
+            margin-bottom: 0.75rem;
+        }
+
+        .info-label {
+            color: var(--text-secondary);
+            font-weight: 600;
+        }
+
+        .info-value {
+            font-family: 'JetBrains Mono', monospace;
+            font-weight: 700;
+        }
+
+        .resolution-steps {
+            margin-top: 2rem;
+        }
+
+        .step {
+            display: flex;
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+            align-items: flex-start;
+        }
+
+        .step-number {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            flex-shrink: 0;
+        }
+
+        .step-content h4 {
+            margin-bottom: 0.5rem;
+            font-size: 1.1rem;
+        }
+
+        .step-content p {
+            color: var(--text-secondary);
+            line-height: 1.7;
+        }
+
+        /* Integration cards */
+        .integration-section {
+            margin-bottom: 3rem;
+        }
+
+        .integration-section h3 {
+            font-size: 1.5rem;
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .integration-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .integration-card {
+            background: var(--bg-card);
+            border: 2px solid var(--border);
+            border-radius: 16px;
+            padding: 2rem;
+            text-align: center;
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+
+        .integration-card:hover {
+            border-color: var(--primary);
+            transform: translateY(-4px);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
+        }
+
+        .integration-card.connected {
+            border-color: var(--success);
+        }
+
+        .integration-card.pending {
+            border-color: var(--warning);
+        }
+
+        .integration-logo {
+            width: 80px;
+            height: 80px;
+            margin: 0 auto 1.5rem;
+            background: white;
+            border-radius: 12px;
+            padding: 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .integration-logo img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+        }
+
+        .integration-name {
+            font-size: 1.15rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+        }
+
+        .integration-status {
+            font-size: 0.85rem;
+            font-weight: 600;
+            padding: 0.35rem 0.75rem;
+            border-radius: 20px;
+            display: inline-block;
+            margin-top: 0.75rem;
+        }
+
+        .integration-status.connected {
+            background: rgba(0, 196, 140, 0.15);
+            color: var(--success);
+        }
+
+        .integration-status.pending {
+            background: rgba(255, 167, 36, 0.15);
+            color: var(--warning);
+        }
+
+        .integration-status.unavailable {
+            background: rgba(139, 146, 167, 0.15);
+            color: var(--text-secondary);
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .stat-card {
+            animation: fadeIn 0.5s ease-out;
+        }
+        
+        .stat-card:nth-child(1) { animation-delay: 0.1s; opacity: 0; animation-fill-mode: forwards; }
+        .stat-card:nth-child(2) { animation-delay: 0.2s; opacity: 0; animation-fill-mode: forwards; }
+        .stat-card:nth-child(3) { animation-delay: 0.3s; opacity: 0; animation-fill-mode: forwards; }
+        .stat-card:nth-child(4) { animation-delay: 0.4s; opacity: 0; animation-fill-mode: forwards; }
+
+        .conciliation-detail {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        .detail-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1.5rem;
+            margin-top: 1.5rem;
+        }
+
+        .detail-item {
+            background: var(--bg-dark);
+            padding: 1.25rem;
+            border-radius: 12px;
+        }
+
+        .detail-label {
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .detail-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        /* Rentability specific */
+        .profit-card {
+            background: linear-gradient(135deg, rgba(0, 196, 140, 0.1), rgba(0, 102, 255, 0.1));
+            border: 2px solid var(--success);
+            border-radius: 16px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        .profit-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .profit-value {
+            font-size: 3rem;
+            font-weight: 800;
+            font-family: 'JetBrains Mono', monospace;
+            color: var(--success);
+        }
+
+        .breakdown-list {
+            list-style: none;
+            padding: 0;
+        }
+
+        .breakdown-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 1rem;
+            background: var(--bg-card);
+            border-radius: 8px;
+            margin-bottom: 0.75rem;
+        }
+        
+        @media (max-width: 1024px) {
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        @media (max-width: 768px) {
+            .sidebar {
+                transform: translateX(-100%);
+            }
+            
+            .main-content {
+                margin-left: 0;
+                padding: 1.5rem;
+            }
+            
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body data-theme="dark">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+        <div class="logo">
+            <h1>Concilia+</h1>
+            <p>Auto Peças Premium LTDA</p>
+        </div>
+        <nav>
+            <div class="nav-item active" onclick="showPage('dashboard')">
+                <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
+                </svg>
+                Dashboard
+            </div>
+            <div class="nav-item" onclick="showPage('conciliacoes')">
+                <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>
+                Conciliações
+            </div>
+            <div class="nav-item" onclick="showPage('rentabilidade')">
+                <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>
+                Rentabilidade
+            </div>
+            <div class="nav-item" onclick="showPage('integracoes')">
+                <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 4a2 2 0 114 0v1a1 1 0 001 1h3a1 1 0 011 1v3a1 1 0 01-1 1h-1a2 2 0 100 4h1a1 1 0 011 1v3a1 1 0 01-1 1h-3a1 1 0 01-1-1v-1a2 2 0 10-4 0v1a1 1 0 01-1 1H7a1 1 0 01-1-1v-3a1 1 0 00-1-1H4a2 2 0 110-4h1a1 1 0 001-1V7a1 1 0 011-1h3a1 1 0 001-1V4z"/>
+                </svg>
+                Integrações
+            </div>
+            <div class="nav-item" onclick="showPage('configuracoes')">
+                <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                </svg>
+                Configurações
+            </div>
+        </nav>
+        <div class="theme-toggle">
+            <button class="theme-toggle-btn" onclick="toggleTheme()">
+                <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/>
+                </svg>
+                <span id="theme-text">Modo Claro</span>
+            </button>
+        </div>
+    </aside>
+
+    <!-- Modal de Resolução de Divergência -->
+    <div id="divergenceModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">🔍 Resolver Divergência - Pedido #SH-5623891</h3>
+                <button class="close-modal" onclick="closeModal()">&times;</button>
+            </div>
+            
+            <div class="divergence-info">
+                <h4 style="margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem;">
+                    <span style="font-size: 1.5rem;">⚠️</span>
+                    <strong>Divergência Identificada: Valor Recebido Menor que Esperado</strong>
+                </h4>
+                <p style="color: var(--text-secondary); line-height: 1.7;">
+                    O sistema identificou que o valor líquido recebido (R$ 1.633,14) está R$ 265,86 abaixo do valor esperado após taxas. Isso pode indicar taxa cobrada indevidamente ou desconto não autorizado.
+                </p>
+            </div>
+
+            <div class="info-row">
+                <span class="info-label">Valor Bruto da Venda:</span>
+                <span class="info-value" style="color: var(--text-primary);">R$ 1.899,00</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">Taxa Esperada (14%):</span>
+                <span class="info-value" style="color: var(--warning);">- R$ 265,86</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">Valor Líquido Esperado:</span>
+                <span class="info-value" style="color: var(--success);">R$ 1.633,14</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">Valor EFETIVAMENTE Recebido:</span>
+                <span class="info-value" style="color: var(--danger);">R$ 1.367,28</span>
+            </div>
+            <div class="info-row" style="background: rgba(255, 87, 87, 0.15); border: 2px solid var(--danger);">
+                <span class="info-label"><strong>DIFERENÇA (Prejuízo):</strong></span>
+                <span class="info-value" style="color: var(--danger); font-size: 1.75rem;">- R$ 265,86</span>
+            </div>
+
+            <div class="resolution-steps">
+                <h4 style="margin-bottom: 1.5rem; font-size: 1.25rem;">📋 Como Resolver Esta Divergência:</h4>
+                
+                <div class="step">
+                    <div class="step-number">1</div>
+                    <div class="step-content">
+                        <h4>Exportar Relatório Detalhado</h4>
+                        <p>Gere um relatório completo com todas as informações da venda: pedido, pagamento, taxas aplicadas e valores esperados vs recebidos.</p>
+                        <button class="btn btn-primary" style="margin-top: 0.75rem; padding: 0.5rem 1rem; font-size: 0.9rem;">
+                            📄 Baixar Relatório PDF
+                        </button>
+                    </div>
+                </div>
+
+                <div class="step">
+                    <div class="step-number">2</div>
+                    <div class="step-content">
+                        <h4>Acessar o Painel da Shopee</h4>
+                        <p>Entre no painel de vendedor da Shopee e localize o pedido #SH-5623891. Verifique os extratos de repasse e identifique qual taxa adicional foi cobrada.</p>
+                    </div>
+                </div>
+
+                <div class="step">
+                    <div class="step-number">3</div>
+                    <div class="step-content">
+                        <h4>Abrir Chamado no Suporte</h4>
+                        <p>Com o relatório em mãos, abra um ticket no suporte da Shopee contestando a divergência. Anexe o relatório gerado pelo Concilia+ como comprovante.</p>
+                        <button class="btn btn-outline" style="margin-top: 0.75rem; padding: 0.5rem 1rem; font-size: 0.9rem;">
+                            🎫 Modelo de Chamado
+                        </button>
+                    </div>
+                </div>
+
+                <div class="step">
+                    <div class="step-number">4</div>
+                    <div class="step-content">
+                        <h4>Acompanhar Resolução</h4>
+                        <p>A Shopee tem até 5 dias úteis para responder. Caso a divergência seja confirmada, o valor será creditado no próximo repasse. Marque como "Em Análise" no sistema.</p>
+                        <button class="btn btn-success" style="margin-top: 0.75rem; padding: 0.5rem 1rem; font-size: 0.9rem;">
+                            ✅ Marcar como Em Análise
+                        </button>
+                    </div>
+                </div>
+
+                <div class="step">
+                    <div class="step-number">5</div>
+                    <div class="step-content">
+                        <h4>Confirmar Resolução</h4>
+                        <p>Após receber o crédito da Shopee, volte aqui e confirme a resolução. O sistema atualizará automaticamente o status da conciliação.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div style="margin-top: 2rem; padding-top: 2rem; border-top: 1px solid var(--border); display: flex; gap: 1rem; justify-content: flex-end;">
+                <button class="btn btn-outline" onclick="closeModal()">Cancelar</button>
+                <button class="btn btn-danger">🚨 Contestar Agora</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <!-- PÁGINA: DASHBOARD -->
+        <div id="dashboard" class="page active">
+            <header class="header">
+                <div>
+                    <h2>Dashboard de Conciliação</h2>
+                    <p style="color: var(--text-secondary); margin-top: 0.5rem;">Janeiro de 2026</p>
+                </div>
+                <div class="header-actions">
+                    <button class="btn btn-outline">📊 Exportar Relatório</button>
+                    <button class="btn btn-primary">
+                        🔄 Processar Conciliação
+                    </button>
+                </div>
+            </header>
+
+            <!-- Stats Grid -->
+            <div class="stats-grid">
+                <div class="stat-card" style="--accent: var(--primary)">
+                    <div class="stat-header">
+                        <div>
+                            <div class="stat-title">Total de Vendas</div>
+                            <div class="stat-value">1.247</div>
+                            <div class="stat-change positive">
+                                ↑ 12.5% vs. mês anterior
+                            </div>
+                        </div>
+                        <div class="stat-icon" style="background: rgba(0, 102, 255, 0.15); color: var(--primary);">
+                            📊
+                        </div>
+                    </div>
+                </div>
+
+                <div class="stat-card" style="--accent: var(--success)">
+                    <div class="stat-header">
+                        <div>
+                            <div class="stat-title">Conciliadas</div>
+                            <div class="stat-value">1.189</div>
+                            <div class="stat-change positive">
+                                ↑ 95.3% taxa de sucesso
+                            </div>
+                        </div>
+                        <div class="stat-icon" style="background: rgba(0, 196, 140, 0.15); color: var(--success);">
+                            ✓
+                        </div>
+                    </div>
+                </div>
+
+                <div class="stat-card" style="--accent: var(--danger)">
+                    <div class="stat-header">
+                        <div>
+                            <div class="stat-title">Divergências</div>
+                            <div class="stat-value">58</div>
+                            <div class="stat-change negative">
+                                ↓ 4.7% a resolver
+                            </div>
+                        </div>
+                        <div class="stat-icon" style="background: rgba(255, 87, 87, 0.15); color: var(--danger);">
+                            ⚠
+                        </div>
+                    </div>
+                </div>
+
+                <div class="stat-card" style="--accent: var(--accent-purple)">
+                    <div class="stat-header">
+                        <div>
+                            <div class="stat-title">Valor Conciliado</div>
+                            <div class="stat-value" style="font-size: 2rem;">R$ 3.8M</div>
+                            <div class="stat-change positive">
+                                ↑ 18.2% crescimento
+                            </div>
+                        </div>
+                        <div class="stat-icon" style="background: rgba(167, 139, 250, 0.15); color: var(--accent-purple);">
+                            💰
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Charts -->
+            <div class="charts-grid">
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <h3 class="chart-title">Evolução de Vendas e Conciliações</h3>
+                        <div class="chart-filters">
+                            <button class="filter-btn">7 dias</button>
+                            <button class="filter-btn active">30 dias</button>
+                            <button class="filter-btn">90 dias</button>
+                        </div>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="lineChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <h3 class="chart-title">Por Marketplace</h3>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="doughnutChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Transactions Table -->
+            <div class="transactions-card">
+                <div class="transactions-header">
+                    <h3 class="chart-title">Últimas Transações (10 mais recentes)</h3>
+                    <div class="search-box">
+                        <svg class="search-icon" width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                        </svg>
+                        <input type="text" placeholder="Buscar por ID, valor ou marketplace...">
+                    </div>
+                </div>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ID VENDA</th>
+                                <th>MARKETPLACE</th>
+                                <th>DATA</th>
+                                <th>VALOR BRUTO</th>
+                                <th>TAXAS</th>
+                                <th>VALOR LÍQUIDO</th>
+                                <th>STATUS</th>
+                                <th>AÇÕES</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><strong style="font-family: 'JetBrains Mono', monospace;">#ML-9874523</strong></td>
+                                <td>
+                                    <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 500 120'%3E%3Cpath fill='%23FFE600' d='M60 20c-22.1 0-40 17.9-40 40s17.9 40 40 40 40-17.9 40-40-17.9-40-40-40zm0 65c-13.8 0-25-11.2-25-25s11.2-25 25-25 25 11.2 25 25-11.2 25-25 25z'/%3E%3Cpath fill='%232C2C2C' d='M150 45h20v35h-20zm30 0h20v35h-20zm30 0h50v15h-30v5h25v15h-25v5h30v15h-50z'/%3E%3C/svg%3E" class="marketplace-logo" alt="Mercado Livre">
+                                </td>
+                                <td style="color: var(--text-secondary);">30/01/2026</td>
+                                <td><strong style="font-family: 'JetBrains Mono', monospace;">R$ 3.247,90</strong></td>
+                                <td style="color: var(--danger);">- R$ 487,19</td>
+                                <td><strong style="font-family: 'JetBrains Mono', monospace; color: var(--success);">R$ 2.760,71</strong></td>
+                                <td><span class="status-badge status-conciliado">Conciliado</span></td>
+                                <td><button class="btn-outline" style="padding: 0.5rem 1rem; font-size: 0.85rem;">Ver Detalhes</button></td>
+                            </tr>
+                            <tr>
+                                <td><strong style="font-family: 'JetBrains Mono', monospace;">#SH-5623891</strong></td>
+                                <td>
+                                    <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 60'%3E%3Crect fill='%23FF5722' width='200' height='60' rx='8'/%3E%3Ctext x='100' y='38' font-family='Arial' font-size='28' font-weight='bold' fill='white' text-anchor='middle'%3EShopee%3C/text%3E%3C/svg%3E" class="marketplace-logo" alt="Shopee">
+                                </td>
+                                <td style="color: var(--text-secondary);">30/01/2026</td>
+                                <td><strong style="font-family: 'JetBrains Mono', monospace;">R$ 1.899,00</strong></td>
+                                <td style="color: var(--danger);">- R$ 265,86</td>
+                                <td><strong style="font-family: 'JetBrains Mono', monospace; color: var(--danger);">R$ 1.367,28</strong></td>
+                                <td><span class="status-badge status-divergencia">Divergência</span></td>
+                                <td><button class="btn-danger" onclick="openModal()" style="padding: 0.5rem 1rem; font-size: 0.85rem;">Resolver</button></td>
+                            </tr>
+                            <tr>
+                                <td><strong style="font-family: 'JetBrains Mono', monospace;">#ML-9874501</strong></td>
+                                <td>
+                                    <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 500 120'%3E%3Cpath fill='%23FFE600' d='M60 20c-22.1 0-40 17.9-40 40s17.9 40 40 40 40-17.9 40-40-17.9-40-40-40zm0 65c-13.8 0-25-11.2-25-25s11.2-25 25-25 25 11.2 25 25-11.2 25-25 25z'/%3E%3Cpath fill='%232C2C2C' d='M150 45h20v35h-20zm30 0h20v35h-20zm30 0h50v15h-30v5h25v15h-25v5h30v15h-50z'/%3E%3C/svg%3E" class="marketplace-logo" alt="Mercado Livre">
+                                </td>
+                                <td style="color: var(--text-secondary);">29/01/2026</td>
+                                <td><strong style="font-family: 'JetBrains Mono', monospace;">R$ 5.120,50</strong></td>
+                                <td style="color: var(--danger);">- R$ 768,08</td>
+                                <td><strong style="font-family: 'JetBrains Mono', monospace; color: var(--success);">R$ 4.352,42</strong></td>
+                                <td><span class="status-badge status-conciliado">Conciliado</span></td>
+                                <td><button class="btn-outline" style="padding: 0.5rem 1rem; font-size: 0.85rem;">Ver Detalhes</button></td>
+                            </tr>
+                            <tr>
+                                <td><strong style="font-family: 'JetBrains Mono', monospace;">#SH-5623845</strong></td>
+                                <td>
+                                    <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 60'%3E%3Crect fill='%23FF5722' width='200' height='60' rx='8'/%3E%3Ctext x='100' y='38' font-family='Arial' font-size='28' font-weight='bold' fill='white' text-anchor='middle'%3EShopee%3C/text%3E%3C/svg%3E" class="marketplace-logo" alt="Shopee">
+                                </td>
+                                <td style="color: var(--text-secondary);">29/01/2026</td>
+                                <td><strong style="font-family: 'JetBrains Mono', monospace;">R$ 2.340,00</strong></td>
+                                <td style="color: var(--text-secondary);">Processando...</td>
+                                <td style="color: var(--text-secondary);">-</td>
+                                <td><span class="status-badge status-pendente">Processando</span></td>
+                                <td><button class="btn-outline" style="padding: 0.5rem 1rem; font-size: 0.85rem;" disabled>Aguardar</button></td>
+                            </tr>
+                            <tr>
+                                <td><strong style="font-family: 'JetBrains Mono', monospace;">#ML-9874432</strong></td>
+                                <td>
+                                    <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 500 120'%3E%3Cpath fill='%23FFE600' d='M60 20c-22.1 0-40 17.9-40 40s17.9 40 40 40 40-17.9 40-40-17.9-40-40-40zm0 65c-13.8 0-25-11.2-25-25s11.2-25 25-25 25 11.2 25 25-11.2 25-25 25z'/%3E%3Cpath fill='%232C2C2C' d='M150 45h20v35h-20zm30 0h20v35h-20zm30 0h50v15h-30v5h25v15h-25v5h30v15h-50z'/%3E%3C/svg%3E" class="marketplace-logo" alt="Mercado Livre">
+                                </td>
+                                <td style="color: var(--text-secondary);">29/01/2026</td>
+                                <td><strong style="font-family: 'JetBrains Mono', monospace;">R$ 4.567,80</strong></td>
+                                <td style="color: var(--danger);">- R$ 685,17</td>
+                                <td><strong style="font-family: 'JetBrains Mono', monospace; color: var(--success);">R$ 3.882,63</strong></td>
+                                <td><span class="status-badge status-conciliado">Conciliado</span></td>
+                                <td><button class="btn-outline" style="padding: 0.5rem 1rem; font-size: 0.85rem;">Ver Detalhes</button></td>
+                            </tr>
+                            <tr>
+                                <td><strong style="font-family: 'JetBrains Mono', monospace;">#MAGALU-78453</strong></td>
+                                <td>
+                                    <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 60'%3E%3Crect fill='%230066FF' width='200' height='60' rx='8'/%3E%3Ctext x='100' y='38' font-family='Arial' font-size='24' font-weight='bold' fill='white' text-anchor='middle'%3EMagalu%3C/text%3E%3C/svg%3E" class="marketplace-logo" alt="Magazine Luiza">
+                                </td>
+                                <td style="color: var(--text-secondary);">28/01/2026</td>
+                                <td><strong style="font-family: 'JetBrains Mono', monospace;">R$ 987,50</strong></td>
+                                <td style="color: var(--danger);">- R$ 98,75</td>
+                                <td><strong style="font-family: 'JetBrains Mono', monospace; color: var(--success);">R$ 888,75</strong></td>
+                                <td><span class="status-badge status-conciliado">Conciliado</span></td>
+                                <td><button class="btn-outline" style="padding: 0.5rem 1rem; font-size: 0.85rem;">Ver Detalhes</button></td>
+                            </tr>
+                            <tr>
+                                <td><strong style="font-family: 'JetBrains Mono', monospace;">#ML-9874389</strong></td>
+                                <td>
+                                    <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 500 120'%3E%3Cpath fill='%23FFE600' d='M60 20c-22.1 0-40 17.9-40 40s17.9 40 40 40 40-17.9 40-40-17.9-40-40-40zm0 65c-13.8 0-25-11.2-25-25s11.2-25 25-25 25 11.2 25 25-11.2 25-25 25z'/%3E%3Cpath fill='%232C2C2C' d='M150 45h20v35h-20zm30 0h20v35h-20zm30 0h50v15h-30v5h25v15h-25v5h30v15h-50z'/%3E%3C/svg%3E" class="marketplace-logo" alt="Mercado Livre">
+                                </td>
+                                <td style="color: var(--text-secondary);">28/01/2026</td>
+                                <td><strong style="font-family: 'JetBrains Mono', monospace;">R$ 6.234,90</strong></td>
+                                <td style="color: var(--danger);">- R$ 935,24</td>
+                                <td><strong style="font-family: 'JetBrains Mono', monospace; color: var(--success);">R$ 5.299,66</strong></td>
+                                <td><span class="status-badge status-conciliado">Conciliado</span></td>
+                                <td><button class="btn-outline" style="padding: 0.5rem 1rem; font-size: 0.85rem;">Ver Detalhes</button></td>
+                            </tr>
+                            <tr>
+                                <td><strong style="font-family: 'JetBrains Mono', monospace;">#SH-5623712</strong></td>
+                                <td>
+                                    <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 60'%3E%3Crect fill='%23FF5722' width='200' height='60' rx='8'/%3E%3Ctext x='100' y='38' font-family='Arial' font-size='28' font-weight='bold' fill='white' text-anchor='middle'%3EShopee%3C/text%3E%3C/svg%3E" class="marketplace-logo" alt="Shopee">
+                                </td>
+                                <td style="color: var(--text-secondary);">27/01/2026</td>
+                                <td><strong style="font-family: 'JetBrains Mono', monospace;">R$ 3.456,00</strong></td>
+                                <td style="color: var(--danger);">- R$ 518,40</td>
+                                <td><strong style="font-family: 'JetBrains Mono', monospace; color: var(--danger);">R$ 2.798,40</strong></td>
+                                <td><span class="status-badge status-divergencia">Divergência</span></td>
+                                <td><button class="btn-danger" onclick="openModal()" style="padding: 0.5rem 1rem; font-size: 0.85rem;">Resolver</button></td>
+                            </tr>
+                            <tr>
+                                <td><strong style="font-family: 'JetBrains Mono', monospace;">#ML-9874256</strong></td>
+                                <td>
+                                    <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 500 120'%3E%3Cpath fill='%23FFE600' d='M60 20c-22.1 0-40 17.9-40 40s17.9 40 40 40 40-17.9 40-40-17.9-40-40-40zm0 65c-13.8 0-25-11.2-25-25s11.2-25 25-25 25 11.2 25 25-11.2 25-25 25z'/%3E%3Cpath fill='%232C2C2C' d='M150 45h20v35h-20zm30 0h20v35h-20zm30 0h50v15h-30v5h25v15h-25v5h30v15h-50z'/%3E%3C/svg%3E" class="marketplace-logo" alt="Mercado Livre">
+                                </td>
+                                <td style="color: var(--text-secondary);">27/01/2026</td>
+                                <td><strong style="font-family: 'JetBrains Mono', monospace;">R$ 2.789,40</strong></td>
+                                <td style="color: var(--danger);">- R$ 418,41</td>
+                                <td><strong style="font-family: 'JetBrains Mono', monospace; color: var(--success);">R$ 2.370,99</strong></td>
+                                <td><span class="status-badge status-conciliado">Conciliado</span></td>
+                                <td><button class="btn-outline" style="padding: 0.5rem 1rem; font-size: 0.85rem;">Ver Detalhes</button></td>
+                            </tr>
+                            <tr>
+                                <td><strong style="font-family: 'JetBrains Mono', monospace;">#MAGALU-78401</strong></td>
+                                <td>
+                                    <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 60'%3E%3Crect fill='%230066FF' width='200' height='60' rx='8'/%3E%3Ctext x='100' y='38' font-family='Arial' font-size='24' font-weight='bold' fill='white' text-anchor='middle'%3EMagalu%3C/text%3E%3C/svg%3E" class="marketplace-logo" alt="Magazine Luiza">
+                                </td>
+                                <td style="color: var(--text-secondary);">26/01/2026</td>
+                                <td><strong style="font-family: 'JetBrains Mono', monospace;">R$ 1.234,50</strong></td>
+                                <td style="color: var(--danger);">- R$ 123,45</td>
+                                <td><strong style="font-family: 'JetBrains Mono', monospace; color: var(--success);">R$ 1.111,05</strong></td>
+                                <td><span class="status-badge status-conciliado">Conciliado</span></td>
+                                <td><button class="btn-outline" style="padding: 0.5rem 1rem; font-size: 0.85rem;">Ver Detalhes</button></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- PÁGINA: CONCILIAÇÕES (com exemplo prático) -->
+        <div id="conciliacoes" class="page">
+            <header class="header">
+                <div>
+                    <h2>Gestão de Conciliações</h2>
+                    <p style="color: var(--text-secondary); margin-top: 0.5rem;">Resultado da última conciliação processada</p>
+                </div>
+                <div class="header-actions">
+                    <button class="btn btn-outline">📥 Exportar CSV</button>
+                    <button class="btn btn-primary">🔄 Nova Conciliação</button>
+                </div>
+            </header>
+
+            <div class="conciliation-detail">
+                <h3 style="margin-bottom: 1.5rem; display: flex; align-items: center; gap: 0.75rem;">
+                    <span style="font-size: 1.5rem;">📊</span>
+                    Resultado da Conciliação - Janeiro/2026
+                </h3>
+                <p style="color: var(--text-secondary); margin-bottom: 2rem; line-height: 1.7;">
+                    O sistema cruzou <strong>1.247 vendas</strong> realizadas nos marketplaces com os <strong>pagamentos efetivamente recebidos</strong> em sua conta bancária. Veja abaixo o detalhamento:
+                </p>
+
+                <div class="detail-grid">
+                    <div class="detail-item">
+                        <div class="detail-label">Total de Vendas Registradas</div>
+                        <div class="detail-value" style="color: var(--primary);">1.247</div>
+                    </div>
+                    <div class="detail-item">
+                        <div class="detail-label">Vendas Conciliadas ✅</div>
+                        <div class="detail-value" style="color: var(--success);">1.189</div>
+                    </div>
+                    <div class="detail-item">
+                        <div class="detail-label">Com Divergências ⚠️</div>
+                        <div class="detail-value" style="color: var(--danger);">58</div>
+                    </div>
+                    <div class="detail-item">
+                        <div class="detail-label">Taxa de Sucesso</div>
+                        <div class="detail-value" style="color: var(--success);">95.3%</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="conciliation-detail">
+                <h3 style="margin-bottom: 1.5rem;">💡 O que o sistema verificou:</h3>
+                <ul class="breakdown-list">
+                    <li class="breakdown-item">
+                        <span><strong>1. Matching Vendas x Pagamentos</strong> - Cada venda foi cruzada com o respectivo pagamento recebido</span>
+                        <span style="color: var(--success); font-weight: 700;">✓</span>
+                    </li>
+                    <li class="breakdown-item">
+                        <span><strong>2. Validação de Valores</strong> - Comparou valor bruto da venda com valor líquido recebido (após taxas)</span>
+                        <span style="color: var(--success); font-weight: 700;">✓</span>
+                    </li>
+                    <li class="breakdown-item">
+                        <span><strong>3. Conferência de Taxas</strong> - Verificou se as taxas cobradas pelos marketplaces estão corretas</span>
+                        <span style="color: var(--warning); font-weight: 700;">⚠️ 58 divergências</span>
+                    </li>
+                    <li class="breakdown-item">
+                        <span><strong>4. Prazos de Repasse</strong> - Identificou pagamentos em atraso ou não repassados</span>
+                        <span style="color: var(--success); font-weight: 700;">✓</span>
+                    </li>
+                </ul>
+            </div>
+
+            <div class="conciliation-detail" style="background: rgba(255, 87, 87, 0.1); border: 2px solid var(--danger);">
+                <h3 style="margin-bottom: 1.5rem; color: var(--danger);">⚠️ Ações Necessárias - 58 Divergências Encontradas</h3>
+                <p style="color: var(--text-secondary); margin-bottom: 1.5rem; line-height: 1.7;">
+                    O sistema identificou <strong>58 vendas</strong> onde o valor recebido não corresponde ao esperado. Isso pode ser causado por:
+                </p>
+                <ul style="list-style: none; padding: 0;">
+                    <li style="padding: 0.75rem; background: var(--bg-card); border-radius: 8px; margin-bottom: 0.5rem;">• Taxas cobradas indevidamente pelos marketplaces</li>
+                    <li style="padding: 0.75rem; background: var(--bg-card); border-radius: 8px; margin-bottom: 0.5rem;">• Descontos ou promoções não informadas</li>
+                    <li style="padding: 0.75rem; background: var(--bg-card); border-radius: 8px; margin-bottom: 0.5rem;">• Estornos ou devoluções não processadas</li>
+                    <li style="padding: 0.75rem; background: var(--bg-card); border-radius: 8px;">• Erros no cálculo de frete ou impostos</li>
+                </ul>
+                <div style="margin-top: 1.5rem; display: flex; gap: 1rem;">
+                    <button class="btn btn-danger">📋 Ver Lista Completa de Divergências</button>
+                    <button class="btn btn-outline">📄 Baixar Relatório de Contestação</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- PÁGINA: RENTABILIDADE (com exemplo prático completo) -->
+        <div id="rentabilidade" class="page">
+            <header class="header">
+                <div>
+                    <h2>Análise de Rentabilidade</h2>
+                    <p style="color: var(--text-secondary); margin-top: 0.5rem;">Detalhamento completo por produto e marketplace</p>
+                </div>
+                <div class="header-actions">
+                    <button class="btn btn-outline">📊 Comparativo de Períodos</button>
+                    <button class="btn btn-primary">💰 Exportar DRE</button>
+                </div>
+            </header>
+
+            <div class="profit-card">
+                <div class="profit-header">
+                    <div>
+                        <h3 style="color: var(--success); margin-bottom: 0.5rem; font-size: 1.25rem;">Lucro Líquido Total - Janeiro/2026</h3>
+                        <p style="color: var(--text-secondary);">Após impostos, taxas e custos operacionais</p>
+                    </div>
+                    <div class="profit-value">R$ 1.2M</div>
+                </div>
+                <div style="display: flex; gap: 2rem; margin-top: 1.5rem;">
+                    <div>
+                        <div style="color: var(--text-secondary); font-size: 0.9rem;">Margem de Lucro</div>
+                        <div style="font-size: 2rem; font-weight: 700; font-family: 'JetBrains Mono', monospace;">31.6%</div>
+                    </div>
+                    <div>
+                        <div style="color: var(--text-secondary); font-size: 0.9rem;">ROI Médio</div>
+                        <div style="font-size: 2rem; font-weight: 700; font-family: 'JetBrains Mono', monospace;">46.3%</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="conciliation-detail">
+                <h3 style="margin-bottom: 1.5rem;">📦 Exemplo Prático: Análise de 1 Venda</h3>
+                <p style="color: var(--text-secondary); margin-bottom: 2rem; line-height: 1.7;">
+                    Vamos acompanhar a jornada financeira completa de um produto vendido no Mercado Livre. O sistema calcula automaticamente TODOS os custos e impostos para mostrar o lucro real:
+                </p>
+
+                <div style="background: var(--bg-dark); padding: 2rem; border-radius: 12px; margin-bottom: 1.5rem;">
+                    <h4 style="margin-bottom: 1.5rem; font-size: 1.15rem;">🚗 Produto: Filtro de Óleo Original Honda Civic</h4>
+                    
+                    <div style="display: grid; gap: 1rem;">
+                        <div style="display: flex; justify-content: space-between; padding: 1rem; background: var(--bg-card); border-radius: 8px;">
+                            <span style="color: var(--text-secondary);">Preço de Venda (Mercado Livre)</span>
+                            <span style="font-family: 'JetBrains Mono', monospace; font-weight: 700; color: var(--success);">+ R$ 3.247,90</span>
+                        </div>
+                        
+                        <div style="padding: 1rem; background: rgba(255, 167, 36, 0.1); border-left: 4px solid var(--warning); border-radius: 8px;">
+                            <div style="margin-bottom: 0.75rem; color: var(--warning); font-weight: 700;">💸 CUSTOS E TAXAS:</div>
+                            
+                            <div style="display: flex; justify-content: space-between; padding: 0.5rem 0; border-bottom: 1px solid var(--border);">
+                                <span>1. Custo de Aquisição (do DMS)</span>
+                                <span style="font-family: 'JetBrains Mono', monospace; color: var(--danger);">- R$ 1.450,00</span>
+                            </div>
+                            <div style="display: flex; justify-content: space-between; padding: 0.5rem 0; border-bottom: 1px solid var(--border);">
+                                <span>2. Taxa Mercado Livre (15%)</span>
+                                <span style="font-family: 'JetBrains Mono', monospace; color: var(--danger);">- R$ 487,19</span>
+                            </div>
+                            <div style="display: flex; justify-content: space-between; padding: 0.5rem 0; border-bottom: 1px solid var(--border);">
+                                <span>3. Frete (cobrado do cliente)</span>
+                                <span style="font-family: 'JetBrains Mono', monospace; color: var(--success);">+ R$ 35,00</span>
+                            </div>
+                            <div style="display: flex; justify-content: space-between; padding: 0.5rem 0; border-bottom: 1px solid var(--border);">
+                                <span>4. Custo de Frete (pago aos Correios)</span>
+                                <span style="font-family: 'JetBrains Mono', monospace; color: var(--danger);">- R$ 28,50</span>
+                            </div>
+                            <div style="display: flex; justify-content: space-between; padding: 0.5rem 0; border-bottom: 1px solid var(--border);">
+                                <span>5. ICMS Origem - SP (18%)</span>
+                                <span style="font-family: 'JetBrains Mono', monospace; color: var(--danger);">- R$ 584,62</span>
+                            </div>
+                            <div style="display: flex; justify-content: space-between; padding: 0.5rem 0; border-bottom: 1px solid var(--border);">
+                                <span>6. DIFAL (venda SP → RJ = 2%)</span>
+                                <span style="font-family: 'JetBrains Mono', monospace; color: var(--danger);">- R$ 64,96</span>
+                            </div>
+                            <div style="display: flex; justify-content: space-between; padding: 0.5rem 0; border-bottom: 1px solid var(--border);">
+                                <span>7. PIS/COFINS (9.25%)</span>
+                                <span style="font-family: 'JetBrains Mono', monospace; color: var(--danger);">- R$ 300,43</span>
+                            </div>
+                            <div style="display: flex; justify-content: space-between; padding: 0.5rem 0;">
+                                <span>8. Custo Operacional (embalagem, etiqueta)</span>
+                                <span style="font-family: 'JetBrains Mono', monospace; color: var(--danger);">- R$ 15,00</span>
+                            </div>
+                        </div>
+
+                        <div style="display: flex; justify-content: space-between; padding: 1.5rem; background: linear-gradient(135deg, rgba(0, 196, 140, 0.2), rgba(0, 102, 255, 0.2)); border: 2px solid var(--success); border-radius: 8px; font-size: 1.25rem;">
+                            <span style="font-weight: 700;">💰 LUCRO LÍQUIDO REAL:</span>
+                            <span style="font-family: 'JetBrains Mono', monospace; font-weight: 800; color: var(--success); font-size: 1.5rem;">R$ 387,20</span>
+                        </div>
+
+                        <div style="display: flex; justify-content: space-between; padding: 1rem; background: var(--bg-card); border-radius: 8px;">
+                            <span style="font-weight: 700;">Margem de Lucro:</span>
+                            <span style="font-family: 'JetBrains Mono', monospace; font-weight: 700; color: var(--success); font-size: 1.25rem;">26.7%</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div style="background: rgba(0, 102, 255, 0.1); border-left: 4px solid var(--primary); padding: 1.5rem; border-radius: 12px;">
+                    <h4 style="margin-bottom: 1rem;">🎯 Entenda como o sistema faz isso:</h4>
+                    <p style="color: var(--text-secondary); line-height: 1.8;">
+                        O Concilia+ integra com seu <strong>DMS (DealerNet/Lynx/NBS)</strong> para buscar o custo de aquisição do produto. Depois, aplica as regras tributárias (ICMS, DIFAL, PIS/COFINS) baseadas na UF de origem (seu CD) e UF de destino (cliente). As taxas dos marketplaces são deduzidas automaticamente. O resultado é o <strong>lucro real</strong> de cada venda!
+                    </p>
+                </div>
+            </div>
+
+            <div class="conciliation-detail">
+                <h3 style="margin-bottom: 1.5rem;">📊 Top 5 Produtos Mais Lucrativos</h3>
+                <div style="display: grid; gap: 1rem;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; padding: 1.25rem; background: var(--bg-dark); border-radius: 12px;">
+                        <div>
+                            <div style="font-weight: 700; margin-bottom: 0.25rem;">1. Filtro de Óleo Honda Civic</div>
+                            <div style="color: var(--text-secondary); font-size: 0.9rem;">348 vendas • Margem: 26.7%</div>
+                        </div>
+                        <div style="text-align: right;">
+                            <div style="font-family: 'JetBrains Mono', monospace; font-weight: 700; color: var(--success); font-size: 1.25rem;">R$ 134.746</div>
+                            <div style="color: var(--text-secondary); font-size: 0.85rem;">lucro total</div>
+                        </div>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; align-items: center; padding: 1.25rem; background: var(--bg-dark); border-radius: 12px;">
+                        <div>
+                            <div style="font-weight: 700; margin-bottom: 0.25rem;">2. Pastilha de Freio Dianteira Corolla</div>
+                            <div style="color: var(--text-secondary); font-size: 0.9rem;">289 vendas • Margem: 31.2%</div>
+                        </div>
+                        <div style="text-align: right;">
+                            <div style="font-family: 'JetBrains Mono', monospace; font-weight: 700; color: var(--success); font-size: 1.25rem;">R$ 112.458</div>
+                            <div style="color: var(--text-secondary); font-size: 0.85rem;">lucro total</div>
+                        </div>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; align-items: center; padding: 1.25rem; background: var(--bg-dark); border-radius: 12px;">
+                        <div>
+                            <div style="font-weight: 700; margin-bottom: 0.25rem;">3. Kit Embreagem Fiat Uno</div>
+                            <div style="color: var(--text-secondary); font-size: 0.9rem;">156 vendas • Margem: 28.5%</div>
+                        </div>
+                        <div style="text-align: right;">
+                            <div style="font-family: 'JetBrains Mono', monospace; font-weight: 700; color: var(--success); font-size: 1.25rem;">R$ 89.320</div>
+                            <div style="color: var(--text-secondary); font-size: 0.85rem;">lucro total</div>
+                        </div>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; align-items: center; padding: 1.25rem; background: var(--bg-dark); border-radius: 12px;">
+                        <div>
+                            <div style="font-weight: 700; margin-bottom: 0.25rem;">4. Amortecedor Traseiro Gol G5</div>
+                            <div style="color: var(--text-secondary); font-size: 0.9rem;">203 vendas • Margem: 24.8%</div>
+                        </div>
+                        <div style="text-align: right;">
+                            <div style="font-family: 'JetBrains Mono', monospace; font-weight: 700; color: var(--success); font-size: 1.25rem;">R$ 76.542</div>
+                            <div style="color: var(--text-secondary); font-size: 0.85rem;">lucro total</div>
+                        </div>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; align-items: center; padding: 1.25rem; background: var(--bg-dark); border-radius: 12px;">
+                        <div>
+                            <div style="font-weight: 700; margin-bottom: 0.25rem;">5. Bateria 60Ah Moura</div>
+                            <div style="color: var(--text-secondary); font-size: 0.9rem;">124 vendas • Margem: 22.1%</div>
+                        </div>
+                        <div style="text-align: right;">
+                            <div style="font-family: 'JetBrains Mono', monospace; font-weight: 700; color: var(--success); font-size: 1.25rem;">R$ 68.934</div>
+                            <div style="color: var(--text-secondary); font-size: 0.85rem;">lucro total</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- PÁGINA: INTEGRAÇÕES (com logos reais) -->
+        <div id="integracoes" class="page">
+            <header class="header">
+                <div>
+                    <h2>Integrações</h2>
+                    <p style="color: var(--text-secondary); margin-top: 0.5rem;">Gerencie suas conexões com marketplaces e sistemas DMS</p>
+                </div>
+            </header>
+
+            <!-- MARKETPLACES -->
+            <div class="integration-section">
+                <h3>
+                    <span style="font-size: 1.75rem;">🛒</span>
+                    Marketplaces
+                </h3>
+                <div class="integration-grid">
+                    <div class="integration-card connected">
+                        <div class="integration-logo">
+                            <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 500 120'%3E%3Cpath fill='%23FFE600' d='M60 20c-22.1 0-40 17.9-40 40s17.9 40 40 40 40-17.9 40-40-17.9-40-40-40zm0 65c-13.8 0-25-11.2-25-25s11.2-25 25-25 25 11.2 25 25-11.2 25-25 25z'/%3E%3Cpath fill='%232C2C2C' d='M150 45h20v35h-20zm30 0h20v35h-20zm30 0h50v15h-30v5h25v15h-25v5h30v15h-50z'/%3E%3C/svg%3E" alt="Mercado Livre">
+                        </div>
+                        <div class="integration-name">Mercado Livre</div>
+                        <div class="integration-status connected">✓ Conectado</div>
+                        <p style="color: var(--text-secondary); margin-top: 1rem; font-size: 0.85rem;">Última sincronização: há 5 min</p>
+                        <button class="btn btn-outline" style="margin-top: 1rem; width: 100%; padding: 0.5rem;">Configurar</button>
+                    </div>
+
+                    <div class="integration-card connected">
+                        <div class="integration-logo">
+                            <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 60'%3E%3Crect fill='%23FF5722' width='200' height='60' rx='8'/%3E%3Ctext x='100' y='38' font-family='Arial' font-size='28' font-weight='bold' fill='white' text-anchor='middle'%3EShopee%3C/text%3E%3C/svg%3E" alt="Shopee">
+                        </div>
+                        <div class="integration-name">Shopee</div>
+                        <div class="integration-status connected">✓ Conectado</div>
+                        <p style="color: var(--text-secondary); margin-top: 1rem; font-size: 0.85rem;">Última sincronização: há 12 min</p>
+                        <button class="btn btn-outline" style="margin-top: 1rem; width: 100%; padding: 0.5rem;">Configurar</button>
+                    </div>
+
+                    <div class="integration-card pending">
+                        <div class="integration-logo">
+                            <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 60'%3E%3Crect fill='%230066FF' width='200' height='60' rx='8'/%3E%3Ctext x='100' y='38' font-family='Arial' font-size='24' font-weight='bold' fill='white' text-anchor='middle'%3EMagalu%3C/text%3E%3C/svg%3E" alt="Magazine Luiza">
+                        </div>
+                        <div class="integration-name">Magazine Luiza</div>
+                        <div class="integration-status pending">⏳ Configuração Pendente</div>
+                        <p style="color: var(--text-secondary); margin-top: 1rem; font-size: 0.85rem;">Aguardando token OAuth</p>
+                        <button class="btn btn-primary" style="margin-top: 1rem; width: 100%; padding: 0.5rem;">Conectar</button>
+                    </div>
+
+                    <div class="integration-card" style="border-color: var(--text-secondary); opacity: 0.6;">
+                        <div class="integration-logo">
+                            <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 60'%3E%3Crect fill='%23FF9900' width='200' height='60' rx='8'/%3E%3Ctext x='100' y='42' font-family='Arial' font-size='32' font-weight='bold' fill='%23232F3E' text-anchor='middle'%3Eamazon%3C/text%3E%3C/svg%3E" alt="Amazon">
+                        </div>
+                        <div class="integration-name">Amazon</div>
+                        <div class="integration-status unavailable">🔒 Fase 2</div>
+                        <p style="color: var(--text-secondary); margin-top: 1rem; font-size: 0.85rem;">Em breve disponível</p>
+                        <button class="btn btn-outline" style="margin-top: 1rem; width: 100%; padding: 0.5rem;" disabled>Em breve</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- DMS / ERP -->
+            <div class="integration-section" style="margin-top: 4rem;">
+                <h3>
+                    <span style="font-size: 1.75rem;">💻</span>
+                    Sistemas DMS / ERP
+                </h3>
+                <div class="integration-grid">
+                    <div class="integration-card" style="border-color: var(--text-secondary); opacity: 0.6;">
+                        <div class="integration-logo">
+                            <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 60'%3E%3Crect fill='%23003D7A' width='200' height='60' rx='8'/%3E%3Ctext x='100' y='42' font-family='Arial' font-size='28' font-weight='bold' fill='white' text-anchor='middle'%3EDealerNet%3C/text%3E%3C/svg%3E" alt="DealerNet">
+                        </div>
+                        <div class="integration-name">DealerNet</div>
+                        <div class="integration-status unavailable">🔒 Fase 2</div>
+                        <p style="color: var(--text-secondary); margin-top: 1rem; font-size: 0.85rem;">Análise de rentabilidade</p>
+                        <button class="btn btn-outline" style="margin-top: 1rem; width: 100%; padding: 0.5rem;" disabled>Fase 2</button>
+                    </div>
+
+                    <div class="integration-card" style="border-color: var(--text-secondary); opacity: 0.6;">
+                        <div class="integration-logo">
+                            <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 60'%3E%3Crect fill='%23E31E24' width='200' height='60' rx='8'/%3E%3Ctext x='100' y='42' font-family='Arial' font-size='32' font-weight='bold' fill='white' text-anchor='middle'%3ELynx%3C/text%3E%3C/svg%3E" alt="Lynx">
+                        </div>
+                        <div class="integration-name">Lynx</div>
+                        <div class="integration-status unavailable">🔒 Fase 2</div>
+                        <p style="color: var(--text-secondary); margin-top: 1rem; font-size: 0.85rem;">Análise de rentabilidade</p>
+                        <button class="btn btn-outline" style="margin-top: 1rem; width: 100%; padding: 0.5rem;" disabled>Fase 2</button>
+                    </div>
+
+                    <div class="integration-card" style="border-color: var(--text-secondary); opacity: 0.6;">
+                        <div class="integration-logo">
+                            <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 60'%3E%3Crect fill='%23005EB8' width='200' height='60' rx='8'/%3E%3Ctext x='100' y='42' font-family='Arial' font-size='36' font-weight='bold' fill='white' text-anchor='middle'%3ENBS%3C/text%3E%3C/svg%3E" alt="NBS">
+                        </div>
+                        <div class="integration-name">NBS</div>
+                        <div class="integration-status unavailable">🔒 Fase 2</div>
+                        <p style="color: var(--text-secondary); margin-top: 1rem; font-size: 0.85rem;">Análise de rentabilidade</p>
+                        <button class="btn btn-outline" style="margin-top: 1rem; width: 100%; padding: 0.5rem;" disabled>Fase 2</button>
+                    </div>
+                </div>
+            </div>
+
+            <div style="margin-top: 3rem; padding: 2rem; background: rgba(0, 102, 255, 0.1); border-left: 4px solid var(--primary); border-radius: 12px;">
+                <h4 style="margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem;">
+                    <span style="font-size: 1.5rem;">💡</span>
+                    Como funcionam as integrações?
+                </h4>
+                <p style="color: var(--text-secondary); line-height: 1.8;">
+                    <strong>Marketplaces:</strong> Usam OAuth 2.0 para conectar de forma segura. Você autoriza o Concilia+ a acessar seus dados de vendas e pagamentos.<br><br>
+                    <strong>DMS/ERP:</strong> Integração via API ou importação de arquivos. O sistema busca automaticamente o custo de aquisição dos produtos para calcular rentabilidade real.
+                </p>
+            </div>
+        </div>
+
+        <!-- PÁGINA: CONFIGURAÇÕES -->
+        <div id="configuracoes" class="page">
+            <header class="header">
+                <div>
+                    <h2>Configurações da Conta</h2>
+                    <p style="color: var(--text-secondary); margin-top: 0.5rem;">Personalize seu sistema</p>
+                </div>
+            </header>
+            
+            <div class="conciliation-detail">
+                <h3 style="margin-bottom: 1.5rem;">🏢 Dados da Concessionária</h3>
+                <div style="display: grid; gap: 1rem;">
+                    <div style="padding: 1rem; background: var(--bg-dark); border-radius: 8px;">
+                        <div style="color: var(--text-secondary); margin-bottom: 0.5rem;">Razão Social</div>
+                        <div style="font-weight: 700; font-size: 1.1rem;">Auto Peças Premium LTDA</div>
+                    </div>
+                    <div style="padding: 1rem; background: var(--bg-dark); border-radius: 8px;">
+                        <div style="color: var(--text-secondary); margin-bottom: 0.5rem;">CNPJ</div>
+                        <div style="font-weight: 700; font-family: 'JetBrains Mono', monospace;">12.345.678/0001-90</div>
+                    </div>
+                    <div style="padding: 1rem; background: var(--bg-dark); border-radius: 8px;">
+                        <div style="color: var(--text-secondary); margin-bottom: 0.5rem;">📍 UF do Centro de Distribuição (para cálculo de DIFAL)</div>
+                        <div style="font-weight: 700; font-size: 1.1rem;">São Paulo - SP</div>
+                        <button class="btn btn-outline" style="margin-top: 1rem; padding: 0.5rem 1rem; font-size: 0.9rem;">Alterar UF</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="conciliation-detail">
+                <h3 style="margin-bottom: 1.5rem;">🔔 Notificações</h3>
+                <div style="display: grid; gap: 1rem;">
+                    <label style="display: flex; align-items: center; justify-content: space-between; padding: 1rem; background: var(--bg-dark); border-radius: 8px; cursor: pointer;">
+                        <span>Alertas de Divergências por Email</span>
+                        <input type="checkbox" checked style="width: 20px; height: 20px;">
+                    </label>
+                    <label style="display: flex; align-items: center; justify-content: space-between; padding: 1rem; background: var(--bg-dark); border-radius: 8px; cursor: pointer;">
+                        <span>Relatório Mensal Automático</span>
+                        <input type="checkbox" checked style="width: 20px; height: 20px;">
+                    </label>
+                    <label style="display: flex; align-items: center; justify-content: space-between; padding: 1rem; background: var(--bg-dark); border-radius: 8px; cursor: pointer;">
+                        <span>Avisos de Novos Repasses</span>
+                        <input type="checkbox" style="width: 20px; height: 20px;">
+                    </label>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        function showPage(pageId) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            
+            document.getElementById(pageId).classList.add('active');
+            event.target.closest('.nav-item').classList.add('active');
+        }
+
+        function toggleTheme() {
+            const body = document.body;
+            const themeText = document.getElementById('theme-text');
+            
+            if (body.getAttribute('data-theme') === 'dark') {
+                body.setAttribute('data-theme', 'light');
+                themeText.textContent = 'Modo Escuro';
+            } else {
+                body.setAttribute('data-theme', 'dark');
+                themeText.textContent = 'Modo Claro';
+            }
+        }
+
+        function openModal() {
+            document.getElementById('divergenceModal').classList.add('active');
+        }
+
+        function closeModal() {
+            document.getElementById('divergenceModal').classList.remove('active');
+        }
+
+        // Fechar modal clicando fora
+        document.getElementById('divergenceModal').addEventListener('click', function(e) {
+            if (e.target === this) {
+                closeModal();
+            }
+        });
+
+        // Gráfico de Linha
+        const lineCtx = document.getElementById('lineChart');
+        if (lineCtx) {
+            new Chart(lineCtx, {
+                type: 'line',
+                data: {
+                    labels: ['Sem 1', 'Sem 2', 'Sem 3', 'Sem 4', 'Sem 5'],
+                    datasets: [{
+                        label: 'Vendas',
+                        data: [245, 289, 312, 198, 203],
+                        borderColor: '#0066FF',
+                        backgroundColor: 'rgba(0, 102, 255, 0.1)',
+                        tension: 0.4,
+                        fill: true,
+                        borderWidth: 3,
+                        pointRadius: 5,
+                        pointHoverRadius: 7
+                    }, {
+                        label: 'Conciliadas',
+                        data: [232, 276, 298, 189, 194],
+                        borderColor: '#00C48C',
+                        backgroundColor: 'rgba(0, 196, 140, 0.1)',
+                        tension: 0.4,
+                        fill: true,
+                        borderWidth: 3,
+                        pointRadius: 5,
+                        pointHoverRadius: 7
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            labels: {
+                                color: getComputedStyle(document.body).getPropertyValue('--text-primary'),
+                                font: {
+                                    family: 'Outfit',
+                                    size: 14,
+                                    weight: 600
+                                },
+                                usePointStyle: true,
+                                padding: 20
+                            }
+                        },
+                        tooltip: {
+                            backgroundColor: getComputedStyle(document.body).getPropertyValue('--bg-card'),
+                            titleColor: getComputedStyle(document.body).getPropertyValue('--text-primary'),
+                            bodyColor: getComputedStyle(document.body).getPropertyValue('--text-secondary'),
+                            borderColor: getComputedStyle(document.body).getPropertyValue('--border'),
+                            borderWidth: 1,
+                            padding: 12,
+                            displayColors: true
+                        }
+                    },
+                    scales: {
+                        y: {
+                            grid: {
+                                color: getComputedStyle(document.body).getPropertyValue('--border')
+                            },
+                            ticks: {
+                                color: getComputedStyle(document.body).getPropertyValue('--text-secondary'),
+                                font: {
+                                    family: 'Outfit'
+                                }
+                            }
+                        },
+                        x: {
+                            grid: {
+                                color: getComputedStyle(document.body).getPropertyValue('--border')
+                            },
+                            ticks: {
+                                color: getComputedStyle(document.body).getPropertyValue('--text-secondary'),
+                                font: {
+                                    family: 'Outfit'
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Gráfico de Rosca (Premium)
+        const doughnutCtx = document.getElementById('doughnutChart');
+        if (doughnutCtx) {
+            new Chart(doughnutCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Mercado Livre', 'Shopee', 'Magazine Luiza'],
+                    datasets: [{
+                        data: [68, 24, 8],
+                        backgroundColor: [
+                            '#FFE600',
+                            '#FF5727',
+                            '#0066FF'
+                        ],
+                        borderWidth: 4,
+                        borderColor: getComputedStyle(document.body).getPropertyValue('--bg-card'),
+                        hoverOffset: 10
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                color: getComputedStyle(document.body).getPropertyValue('--text-primary'),
+                                font: {
+                                    family: 'Outfit',
+                                    size: 13,
+                                    weight: 600
+                                },
+                                padding: 20,
+                                usePointStyle: true
+                            }
+                        },
+                        tooltip: {
+                            backgroundColor: getComputedStyle(document.body).getPropertyValue('--bg-card'),
+                            titleColor: getComputedStyle(document.body).getPropertyValue('--text-primary'),
+                            bodyColor: getComputedStyle(document.body).getPropertyValue('--text-secondary'),
+                            borderColor: getComputedStyle(document.body).getPropertyValue('--border'),
+                            borderWidth: 1,
+                            padding: 12,
+                            callbacks: {
+                                label: function(context) {
+                                    let label = context.label || '';
+                                    if (label) {
+                                        label += ': ';
+                                    }
+                                    label += context.parsed + '%';
+                                    return label;
+                                }
+                            }
+                        }
+                    },
+                    cutout: '70%'
+                }
+            });
+        }
+    </script>
+</body>
+</html>
